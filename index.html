@@ -83,32 +83,10 @@ function startScanner() {
   },
   aspectRatio: 1.0
 },
-    function(decodedText) {
-      stopScanner();
-      status.textContent = "QR code scanned. Returning to SHARVI SAREES...";
-
-      let sareeId = decodedText.trim();
-
-      try {
-        const url = new URL(decodedText);
-        sareeId =
-          url.searchParams.get("sareeId") ||
-          url.searchParams.get("entry.1396150710") ||
-          url.searchParams.get("id") ||
-          sareeId;
-      } catch(e) {}
-
-      const appUrl = "https://script.google.com/macros/s/AKfycbznwzD93fUu8nCMhF0oI67rA-ajsmEwrLM_Yet9s6yehGv80KcDz9tRIiAAz1z49gS7kQ/exec";
-      window.location.href =
-        appUrl + "?page=ScanSell&sareeId=" + encodeURIComponent(sareeId);
-    },
-    function(error) {}
-  ).then(function() {
-    status.textContent = "Camera active. Scan a saree QR code.";
-  }).catch(function(error) {
-    status.textContent = "Camera error: " + error;
-  });
-}
+   function(decodedText) {
+  document.getElementById("status").textContent =
+    "QR DETECTED: " + decodedText;
+},
 
 function stopScanner() {
   if (scanner && scanner.isScanning) {
