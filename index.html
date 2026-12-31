@@ -1,0 +1,113 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SHARVI SAREES - QR Scanner</title>
+  <script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #faf7f7;
+      color: #35272b;
+      padding: 16px;
+      margin: 0;
+    }
+    .container { max-width: 500px; margin: auto; }
+    .header {
+      background: #800020;
+      color: white;
+      padding: 20px;
+      border-bottom: 4px solid #c9a227;
+      border-radius: 10px;
+      text-align: center;
+    }
+    .card {
+      background: white;
+      padding: 18px;
+      margin-top: 18px;
+      border: 1px solid #eadfe2;
+      border-radius: 10px;
+    }
+    button {
+      width: 100%;
+      padding: 14px;
+      margin-top: 12px;
+      border: 0;
+      border-radius: 8px;
+      background: #800020;
+      color: white;
+      font-size: 16px;
+      font-weight: bold;
+    }
+    #status { margin-top: 14px; font-size: 14px; }
+  </style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <h2>SHARVI SAREES</h2>
+    <p>QR Code Scanner</p>
+  </div>
+
+  <div class="card">
+    <div id="reader"></div>
+    <button onclick="startScanner()">Start Camera</button>
+    <button onclick="stopScanner()" style="background:#666">Stop Camera</button>
+    <p id="status">Tap Start Camera and allow permission.</p>
+  </div>
+</div>
+
+<script>
+let scanner = null;
+
+function startScanner() {
+  const status = document.getElementById("status");
+
+  if (typeof Html5Qrcode === "undefined") {
+    status.textContent = "Scanner library could not be loaded.";
+    return;
+  }
+
+  if (!scanner) scanner = new Html5Qrcode("reader");
+
+  scanner.start(
+    { facingMode: "environment" },
+    { fps: 10, qrbox: { width: 250, height: 250 } },
+    function(decodedText) {
+      stopScanner();
+      status.textContent = "QR code scanned. Returning to SHARVI SAREES...";
+
+      let sareeId = decodedText.trim();
+
+      try {
+        const url = new URL(decodedText);
+        sareeId =
+          url.searchParams.get("sareeId") ||
+          url.searchParams.get("entry.1396150710") ||
+          url.searchParams.get("id") ||
+          sareeId;
+      } catch(e) {}
+
+      const appUrl = "https://script.google.com/macros/s/AKfycbznwzD93fUu8nCMhF0oI67rA-ajsmEwrLM_Yet9s6yehGv80KcDz9tRIiAAz1z49gS7kQ/exec";
+      window.location.href =
+        appUrl + "?page=ScanSell&sareeId=" + encodeURIComponent(sareeId);
+    },
+    function(error) {}
+  ).then(function() {
+    status.textContent = "Camera active. Scan a saree QR code.";
+  }).catch(function(error) {
+    status.textContent = "Camera error: " + error;
+  });
+}
+
+function stopScanner() {
+  if (scanner && scanner.isScanning) {
+    scanner.stop().catch(function(error) {
+      console.log(error);
+    });
+  }
+}
+</script>
+</body>
+</html>
