@@ -4,8 +4,14 @@
 <head>
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>SHARVI SAREES - QR Scanner</title>
+
   <script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+
   <style>
+    * {
+      box-sizing: border-box;
+    }
+
     body {
       font-family: Arial, sans-serif;
       background: #faf7f7;
@@ -13,7 +19,12 @@
       padding: 16px;
       margin: 0;
     }
-    .container { max-width: 500px; margin: auto; }
+
+    .container {
+      max-width: 500px;
+      margin: auto;
+    }
+
     .header {
       background: #800020;
       color: white;
@@ -22,6 +33,11 @@
       border-radius: 10px;
       text-align: center;
     }
+
+    .header h2 {
+      margin: 0 0 8px;
+    }
+
     .card {
       background: white;
       padding: 18px;
@@ -29,6 +45,7 @@
       border: 1px solid #eadfe2;
       border-radius: 10px;
     }
+
     button {
       width: 100%;
       padding: 14px;
@@ -39,62 +56,206 @@
       color: white;
       font-size: 16px;
       font-weight: bold;
+      cursor: pointer;
     }
-    #status { margin-top: 14px; font-size: 14px; }
+
+    button.stop {
+      background: #666;
+    }
+
+    #status {
+      margin-top: 14px;
+      font-size: 14px;
+      line-height: 1.5;
+      overflow-wrap: anywhere;
+    }
+
+    #reader {
+      width: 100%;
+    }
   </style>
 </head>
+
 <body>
+
 <div class="container">
+
   <div class="header">
     <h2>SHARVI SAREES</h2>
     <p>QR Code Scanner</p>
   </div>
 
   <div class="card">
+
     <div id="reader"></div>
-    <button onclick="startScanner()">Start Camera</button>
-    <button onclick="stopScanner()" style="background:#666">Stop Camera</button>
-    <p id="status">Tap Start Camera and allow permission.</p>
+
+    <button id="startButton" onclick="startScanner()">
+      Start Camera
+    </button>
+
+    <button id="stopButton" class="stop"
+            onclick="stopScanner()" style="display:none;">
+      Stop Camera
+    </button>
+
+    <p id="status">
+      Tap Start Camera and allow camera permission.
+    </p>
+
   </div>
+
 </div>
 
 <script>
+
 let scanner = null;
+let isStarting = false;
+let scanProcessed = false;
 
 function startScanner() {
+
   const status = document.getElementById("status");
 
+  if (isStarting || (scanner && scanner.isScanning)) {
+    return;
+  }
+
+  scanProcessed = false;
+  isStarting = true;
+
   if (typeof Html5Qrcode === "undefined") {
+    isStarting = false;
     status.textContent = "Scanner library could not be loaded.";
     return;
   }
 
-  if (!scanner) scanner = new Html5Qrcode("reader");
+  if (!scanner) {
+    scanner = new Html5Qrcode("reader");
+  }
 
   scanner.start(
     { facingMode: "environment" },
+
     {
-  fps: 15,
-  qrbox: function(viewfinderWidth, viewfinderHeight) {
-    return {
-      width: Math.floor(viewfinderWidth * 0.85),
-      height: Math.floor(viewfinderHeight * 0.85)
-    };
-  },
-  aspectRatio: 1.0
-},
-   function(decodedText) {
-  document.getElementById("status").textContent =
-    "QR DETECTED: " + decodedText;
-},
+      fps: 15,
+
+      qrbox: function(viewfinderWidth, viewfinderHeight) {
+        const size = Math.floor(
+          Math.min(viewfinderWidth, viewfinderHeight) * 0.85
+        );
+
+        return {
+          width: size,
+          height: size
+        };
+      },
+
+      aspectRatio: 1.0
+    },
+
+    function(decodedText) {
+
+      if (scanProcessed) return;
+
+      scanProcessed = true;
+
+      status.textContent = "QR DETECTED: " + decodedText;
+
+      stopScanner().then(function() {
+
+        const sareeId = extractSareeId(decodedText);
+
+        if (!sareeId) {
+          status.textContent =
+            "QR detected, but Saree ID could not be extracted.";
+          return;
+        }
+
+        status.textContent =
+          "Saree ID detected: " + sareeId +
+          ". Returning to SHARVI SAREES...";
+
+        const appUrl =
+          "https://script.google.com/macros/s/AKfycbznwzD93fUu8nCMhF0oI67rA-ajsmEwrLM_Yet9s6yehGv80KcDz9tRIiAAz1z49gS7kQ/exec";
+
+        window.location.href =
+          appUrl + "?page=ScanSell&sareeId=" +
+          encodeURIComponent(sareeId);
+
+      });
+
+    },
+
+    function(errorMessage) {
+      // Ignore normal QR scanning errors.
+    }
+
+  ).then(function() {
+
+    isStarting = false;
+
+    document.getElementById("startButton").style.display = "none";
+    document.getElementById("stopButton").style.display = "block";
+
+    status.textContent =
+      "Camera active. Point it at a saree QR code.";
+
+  }).catch(function(error) {
+
+    isStarting = false;
+
+    status.textContent = "Camera error: " + error;
+
+  });
+
+}
+
+
+function extractSareeId(decodedText) {
+
+  let sareeId = String(decodedText).trim();
+
+  try {
+
+    const scannedUrl = new URL(decodedText);
+
+    sareeId =
+      scannedUrl.searchParams.get("sareeId") ||
+      scannedUrl.searchParams.get("entry.1396150710") ||
+      scannedUrl.searchParams.get("id") ||
+      sareeId;
+
+  } catch(error) {
+    // QR contains a plain Saree ID.
+  }
+
+  return sareeId;
+
+}
+
 
 function stopScanner() {
+
   if (scanner && scanner.isScanning) {
-    scanner.stop().catch(function(error) {
-      console.log(error);
+
+    return scanner.stop().then(function() {
+
+      document.getElementById("startButton").style.display = "block";
+      document.getElementById("stopButton").style.display = "none";
+
+    }).catch(function(error) {
+
+      console.log("Scanner stop error:", error);
+
     });
+
   }
+
+  return Promise.resolve();
+
 }
+
 </script>
+
 </body>
 </html>
