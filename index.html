@@ -73,7 +73,16 @@ function startScanner() {
 
   scanner.start(
     { facingMode: "environment" },
-    { fps: 10, qrbox: { width: 250, height: 250 } },
+    {
+  fps: 15,
+  qrbox: function(viewfinderWidth, viewfinderHeight) {
+    return {
+      width: Math.floor(viewfinderWidth * 0.85),
+      height: Math.floor(viewfinderHeight * 0.85)
+    };
+  },
+  aspectRatio: 1.0
+},
     function(decodedText) {
       stopScanner();
       status.textContent = "QR code scanned. Returning to SHARVI SAREES...";
