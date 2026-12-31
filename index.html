@@ -113,45 +113,8 @@ let isStarting = false;
 let scanProcessed = false;
 
 function startScanner() {
-
-  const status = document.getElementById("status");
-
-  if (isStarting || (scanner && scanner.isScanning)) {
-    return;
-  }
-
-  scanProcessed = false;
-  isStarting = true;
-
-  if (typeof Html5Qrcode === "undefined") {
-    isStarting = false;
-    status.textContent = "Scanner library could not be loaded.";
-    return;
-  }
-
-  if (!scanner) {
-    scanner = new Html5Qrcode("reader");
-  }
-
-  scanner.start(
-    { facingMode: "environment" },
-
-    {
-      fps: 15,
-
-      qrbox: function(viewfinderWidth, viewfinderHeight) {
-        const size = Math.floor(
-          Math.min(viewfinderWidth, viewfinderHeight) * 0.85
-        );
-
-        return {
-          width: size,
-          height: size
-        };
-      },
-
-      aspectRatio: 1.0
-    },
+  window.location.href = "googleapp://lens";
+}
 
     function(decodedText) {
 
